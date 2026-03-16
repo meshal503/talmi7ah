@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>لعبة تلميحة</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- إعدادات الخطوط --- */
+        @font-face {
+            font-family: 'Lifta';
+            /* تأكد من وجود ملف الخط */
+            src: url('Lifta-Black (1).otf');
+            font-weight: 900;
+        }
+
+        :root {
+            --bg-color: #F3E5D8;      /* بيج فاتح */
+            --team-blue: #4C8EFE;     /* أزرق */
+            --btn-orange: #FE4E05;    /* برتقالي */
+            --text-orange: #FE4F04;   /* برتقالي للنصوص */
+            --inner-beige: #F3E5D8;   
+            --red-delete: #DC0000;    
+            --font-main: 'Lifta', 'Cairo', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: var(--font-main);
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+        }
+
+        input {
+            user-select: text !important;
+            -webkit-user-select: text !important;
+            pointer-events: auto !important; 
+        }
+
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: var(--bg-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            padding-bottom: 80px;
+        }
+
+        .page { display: none; width: 100%; flex-direction: column; align-items: center; gap: 15px; animation: fadeIn 0.4s ease; }
+        .page.active { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { transform: scale(1); opacity: 1; } }
+
+        .logo-img {
+            max-width: 250px;
+            height: auto;
+            margin: 10px 0 20px 0;
+            filter: drop-shadow(0px 4px 0px rgba(0,0,0,0.1));
+        }
+
+        /* =========================================
+           1. تصميم بطاقة الفريق
+           ========================================= */
+        .team-frame {
+            width: 262px; 
+            height: auto;
+            min-height: 150px;
+            background: var(--team-blue);
+            border-radius: 20px; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 0; 
+            gap: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            position: relative;
+        }
+
+        .inner-pill {
+            width: 130px; 
+            height: 30px; 
+            background: var(--inner-beige);
+            border-radius: 15px; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            outline: 1px solid rgba(0, 0, 0, 0.10); 
+            outline-offset: -1px;
+        }
+
+        input.inner-pill { 
+            border: none; 
+            text-align: center; 
+            background: var(--inner-beige);
+            color: var(--text-orange);
+            font-size: 12px; 
+            font-weight: 800;
+            width: 130px; 
+            height: 100%; 
+            padding: 0 10px;
+            border-radius: 15px;
+        }
+        input.inner-pill::placeholder { color: rgba(254, 79, 4, 0.5); }
+
+        .members-list {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .member-row {
+            position: relative;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 30px; 
+            animation: popIn 0.2s ease-out;
+        }
+
+        @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .delete-btn-circle {
+            position: absolute;
+            left: 50px; 
+            width: 22px;
+            height: 22px;
+            background-color: var(--red-delete);
+            border-radius: 50%; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+        .delete-btn-circle svg {
+            width: 10px;
+            height: 10px;
+            stroke: white;
+            stroke-width: 3;
+            fill: none;
+        }
+
+        .add-member-btn {
+            width: 130px; 
+            height: 30px;
+            background: var(--btn-orange);
+            border-radius: 15px; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--inner-beige);
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            border: none;
+            margin-top: 10px;
+            box-shadow: 0 3px 0 #C63D03;
+            transition: transform 0.1s;
+        }
+        .add-member-btn:active { transform: translateY(3px); box-shadow: none; }
+
+        /* =========================================
+           2. عداد الجولات والنقاط
+           ========================================= */
+        .rounds-wrapper {
+            width: 80px;
+            height: auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .rounds-label {
+            color: var(--team-blue);
+            font-size: 14px;
+            font-weight: 900;
+        }
+
+        .vertical-counter-box {
+            width: 64px;
+            height: 110px;
+            background: var(--btn-orange);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 2px 0;
+            box-shadow: 0 4px 0 #C63D03;
+        }
+
+        .counter-btn {
+            background: none;
+            border: none;
+            color: var(--bg-color);
+            font-size: 24px;
+            font-weight: 900;
+            cursor: pointer;
+            width: 100%;
+            height: 35px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0;
+        }
+        .counter-btn:active { transform: scale(0.9); }
+
+        .counter-value {
+            color: #F3E5D8;
+            font-size: 28px;
+            font-weight: 900;
+            height: 35px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- زر ابدأ اللعبة --- */
+        .btn-start {
+            background-color: var(--btn-orange);
+            color: var(--inner-beige);
+            font-size: 20px;
+            padding: 12px 0;
+            border-radius: 20px;
+            border: none;
+            width: 90%;
+            max-width: 262px; 
+            box-shadow: 0 4px 0 #C63D03;
+            cursor: pointer;
+            font-weight: 900;
+            margin-top: 15px;
+        }
+        .btn-start:active { transform: translateY(4px); box-shadow: none; }
+
+        /* =========================================
+           3. تنسيقات صفحة اللعب (تصميم المؤقت الجديد)
+           ========================================= */
+        
+        .timer-header { 
+            width: 89px; 
+            height: 89px; 
+            padding: 4px; 
+            background: var(--btn-orange); 
+            border-radius: 16px; 
+            display: flex;
+            flex-direction: column; 
+            justify-content: flex-start; 
+            align-items: center; 
+            gap: 10px; /* تباعد بين العناصر */
+            box-shadow: 0 4px 0 #C63D03;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        .timer-header.active { background-color: #ff1744; }
+
+        .round-info {
+            width: 100%;
+            text-align: center; 
+            color: var(--inner-beige); 
+            font-size: 12px; 
+            font-weight: 800; 
+            line-height: 1.2;
+            margin-top: 2px;
+        }
+
+        .timer-value {
+            width: 100%;
+            text-align: center; 
+            color: var(--inner-beige); 
+            font-size: 24px; 
+            font-weight: 800; 
+            line-height: 1;
+        }
+
+        .timer-status {
+            width: 79px; 
+            height: 17px; 
+            background: var(--team-blue); 
+            border-radius: 16px; 
+            display: flex;
+            justify-content: center; 
+            align-items: center;
+            text-align: center; 
+            color: var(--inner-beige); 
+            font-size: 10px; 
+            font-weight: 800;
+        }
+        
+        /* --- باقي مكونات اللعب --- */
+        .team-display { display: flex; flex-direction: column; align-items: center; width: 100%; margin-bottom: 20px; }
+        .team-title { color: var(--team-blue); font-size: 28px; font-weight: 900; margin-bottom: 5px; }
+        .current-member { color: var(--team-blue); font-size: 18px; margin-top: 5px; font-weight: 700; }
+        
+        .word-container { width: 100%; height: 80px; background-color: var(--team-blue); border-radius: 20px; display: flex; justify-content: center; align-items: center; margin: 20px 0; cursor: pointer; box-shadow: 0 6px 0 #2962ff; position: relative; }
+        .the-word { color: white; font-size: 32px; font-weight: 900; transition: 0.3s; }
+        .blur { filter: blur(15px); opacity: 0; }
+        
+        .controls { display: flex; gap: 15px; width: 100%; }
+        .btn-control { flex: 1; background-color: var(--btn-orange); color: white; border: none; padding: 12px; border-radius: 20px; font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 0 #C63D03; }
+        .btn-control:active { transform: translateY(4px); box-shadow: none; }
+        
+        .final-score-row { display: flex; justify-content: space-between; align-items: center; width: 100%; background: rgba(255,255,255,0.5); padding: 20px; border-radius: 20px; margin: 20px 0;}
+        .final-team-name { background: var(--team-blue); color: white; padding: 5px 15px; border-radius: 15px; font-weight: bold; }
+        .final-score-num { font-size: 30px; font-weight: 900; color: var(--team-blue); }
+
+        /* =========================================
+           شاشات تسجيل الدخول
+           ========================================= */
+        .login-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 80vh;
+            width: 100%;
+            max-width: 400px;
+            gap: 20px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .auth-card {
+            width: 280px;
+            background: var(--team-blue);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 25px 20px;
+            gap: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .auth-input {
+            width: 100%;
+            height: 40px;
+            background: var(--inner-beige);
+            border-radius: 15px;
+            border: none;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: #333;
+            padding: 0 15px;
+            outline: 1px solid rgba(0, 0, 0, 0.10);
+            outline-offset: -1px;
+            font-family: var(--font-main);
+        }
+        .auth-input::placeholder { color: rgba(0, 0, 0, 0.35); }
+        .auth-input:focus { outline: 2px solid var(--btn-orange); }
+
+        .login-error {
+            color: #FFD600;
+            font-size: 12px;
+            font-weight: 700;
+            min-height: 16px;
+            text-align: center;
+            width: 100%;
+        }
+
+        .auth-title {
+            color: var(--inner-beige);
+            font-size: 14px;
+            font-weight: 800;
+            text-align: center;
+            margin: 0 0 5px 0;
+        }
+
+        .forgot-btn {
+            background: none;
+            border: none;
+            color: var(--inner-beige);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: var(--font-main);
+            opacity: 0.8;
+            margin-top: 2px;
+        }
+        .forgot-btn:hover { opacity: 1; }
+
+        .logout-btn {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.15);
+            border: none;
+            color: var(--text-orange);
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: var(--font-main);
+            padding: 6px 14px;
+            border-radius: 12px;
+            z-index: 100;
+        }
+        .logout-btn:hover { background: rgba(0,0,0,0.25); }
+
+    </style>
+</head>
+<body>
+
+    <!-- شاشة تسجيل الدخول -->
+    <div id="login-screen" class="login-screen">
+        <img src="تلميحه logo.png" class="logo-img" alt="تلميحة">
+        <div class="auth-card">
+            <form onsubmit="handleLogin(); return false;" style="display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%;">
+                <input type="email" id="login-email" class="auth-input" placeholder="البريد الإلكتروني" dir="ltr" required>
+                <input type="password" id="login-password" class="auth-input" placeholder="كلمة المرور" dir="ltr" required>
+                <div id="login-error" class="login-error"></div>
+                <button type="submit" id="login-btn" class="btn-start" style="width: 100%; margin-top: 0;">دخول</button>
+            </form>
+            <button class="forgot-btn" onclick="handleForgotPassword()">نسيت كلمة المرور؟</button>
+        </div>
+    </div>
+
+    <!-- شاشة قبول الدعوة -->
+    <div id="invite-screen" class="login-screen">
+        <img src="تلميحه logo.png" class="logo-img" alt="تلميحة">
+        <div class="auth-card">
+            <p class="auth-title">أدخل كلمة مرور لتفعيل حسابك</p>
+            <form onsubmit="handleInviteAccept(); return false;" style="display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%;">
+                <input type="password" id="invite-password" class="auth-input" placeholder="كلمة المرور" dir="ltr" required minlength="6">
+                <div id="invite-error" class="login-error"></div>
+                <button type="submit" id="invite-btn" class="btn-start" style="width: 100%; margin-top: 0;">تفعيل الحساب</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- شاشة استعادة كلمة المرور -->
+    <div id="recovery-screen" class="login-screen">
+        <img src="تلميحه logo.png" class="logo-img" alt="تلميحة">
+        <div class="auth-card">
+            <p class="auth-title">أدخل كلمة مرور جديدة</p>
+            <form onsubmit="handleRecoverySubmit(); return false;" style="display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%;">
+                <input type="password" id="recovery-password" class="auth-input" placeholder="كلمة المرور الجديدة" dir="ltr" required minlength="6">
+                <div id="recovery-error" class="login-error"></div>
+                <button type="submit" id="recovery-btn" class="btn-start" style="width: 100%; margin-top: 0;">تحديث كلمة المرور</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="app-container" style="display: none;">
+
+        <div id="page-home" class="page active">
+            
+            <img src="تلميحه logo.png" class="logo-img" alt="تلميحة">
+
+            <div class="team-frame">
+                <input type="text" class="inner-pill" id="team1-name" placeholder="الـفـريــــق الاول" value="الـفـريــــق الاول">
+                <div class="members-list" id="list-team-1">
+                    <div class="member-row">
+                        <input type="text" class="inner-pill member-input-field" placeholder="العضو الأول" value="العضو 1">
+                    </div>
+                </div>
+                <button class="add-member-btn" type="button" onclick="addNewMemberField(1)">إضـافـة عـضـــــــو</button>
+            </div>
+
+            <div class="team-frame">
+                <input type="text" class="inner-pill" id="team2-name" placeholder="الـفـريــــق الثانـي" value="الـفـريــــق الثانـي">
+                <div class="members-list" id="list-team-2">
+                    <div class="member-row">
+                        <input type="text" class="inner-pill member-input-field" placeholder="العضو الأول" value="العضو 1">
+                    </div>
+                </div>
+                <button class="add-member-btn" type="button" onclick="addNewMemberField(2)">إضـافـة عـضـــــــو</button>
+            </div>
+
+            <div class="rounds-wrapper">
+                <div class="rounds-label">عدد الجولات</div>
+                <div class="vertical-counter-box">
+                    <button class="counter-btn" onclick="changeRounds(1)">+</button>
+                    <div class="counter-value" id="rounds-count">5</div>
+                    <button class="counter-btn" onclick="changeRounds(-1)">-</button>
+                </div>
+            </div>
+
+            <button class="btn-start" onclick="startGame()">ابدأ اللعبة</button>
+        </div>
+
+
+        <div id="page-game" class="page">
+            
+            <div class="timer-header" id="timer-box" onclick="toggleTimer()">
+                <div class="round-info">
+                    <span id="current-round">1</span> / <span id="total-rounds">5</span> الجولة
+                </div>
+                <div class="timer-value" id="timer-val">20</div>
+                <div class="timer-status" id="timer-text">ابدا المؤقت</div>
+            </div>
+
+            <div class="team-display">
+                <div class="team-title" id="display-team1-name"></div>
+                <div class="vertical-counter-box" style="height: 100px; width: 60px;">
+                    <button class="counter-btn" style="font-size: 24px;" onclick="updateScore(1, 1)">+</button>
+                    <span class="counter-value" style="font-size: 24px;" id="score1">0</span>
+                    <button class="counter-btn" style="font-size: 24px;" onclick="updateScore(1, -1)">-</button>
+                </div>
+                <div class="current-member" id="member-team1">...</div>
+            </div>
+
+            <div class="team-display">
+                <div class="team-title" id="display-team2-name"></div>
+                <div class="vertical-counter-box" style="height: 100px; width: 60px;">
+                    <button class="counter-btn" style="font-size: 24px;" onclick="updateScore(2, 1)">+</button>
+                    <span class="counter-value" style="font-size: 24px;" id="score2">0</span>
+                    <button class="counter-btn" style="font-size: 24px;" onclick="updateScore(2, -1)">-</button>
+                </div>
+                <div class="current-member" id="member-team2">...</div>
+            </div>
+
+            <div class="word-container" onclick="toggleWord()">
+                <div class="the-word blur" id="word-text">كلمة</div>
+                <div style="position: absolute; bottom: 5px; font-size: 10px; color: rgba(255,255,255,0.7); pointer-events: none;">اضغط للكشف</div>
+            </div>
+
+            <div class="controls">
+                <button class="btn-control" onclick="skipWord()">سكيب</button>
+                <button class="btn-control" onclick="nextRound()">اللي بعدو</button>
+            </div>
+        </div>
+
+
+        <div id="page-result" class="page">
+            <img src="تلميحه logo.png" class="logo-img" alt="تلميحة">
+            <div class="final-score-row">
+                <div class="final-team-name" id="res-team1"></div>
+                <div class="final-score-num" id="res-score"></div>
+                <div class="final-team-name" id="res-team2"></div>
+            </div>
+            <button class="btn-start" onclick="location.reload()">قيم ثاني</button>
+        </div>
+
+    </div>
+
+    <button class="logout-btn" onclick="handleLogout()">تسجيل خروج</button>
+
+    <script>
+        let team1 = { name: "", members: [], score: 0 };
+        let team2 = { name: "", members: [], score: 0 };
+        let rounds = 5;
+        let currentR = 1;
+        let timerTime = 20;
+        let timerInterval = null;
+        let isTimerRunning = false;
+        
+        // الكلمات المحدثة
+        const words = [
+            "ورقة", "أمنية", "طائر", "ظل", "رائحة", "قفل", "وقت", "سفر", "هواء", "ذاكرة",
+            "حديقة", "حلم", "إشارة", "صوت", "مفتاح", "هدف", "خيال", "فكرة", "شتاء", "رقم",
+            "حبل", "شاشة", "شعور", "هدية", "أصبع", "أرض", "خيار", "قلم", "كتابة", "مطر",
+            "سرعة", "ضوء", "انتظار", "لون", "بحر", "صداقة", "سؤال", "نجاح", "بداية", "نهاية",
+            "قناع", "كوكب", "مروحة", "طبق", "حكمة", "عاصفة", "نغم", "صمت"
+        ];
+
+        function addNewMemberField(teamNum) {
+            const listEl = document.getElementById(`list-team-${teamNum}`);
+            
+            const row = document.createElement('div');
+            row.className = 'member-row';
+            
+            const deleteBtn = document.createElement('div');
+            deleteBtn.className = 'delete-btn-circle';
+            deleteBtn.onclick = function() { row.remove(); };
+            deleteBtn.innerHTML = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <line x1="6" y1="6" x2="18" y2="18" stroke="white" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="18" y1="6" x2="6" y2="18" stroke="white" stroke-width="3" stroke-linecap="round"/>
+                </svg>`;
+
+            const input = document.createElement('input');
+            input.type = "text";
+            input.className = "inner-pill member-input-field";
+            input.placeholder = "عضو جديد";
+            
+            row.appendChild(deleteBtn); 
+            row.appendChild(input);
+            listEl.appendChild(row);
+
+            input.focus();
+        }
+
+        function changeRounds(val) {
+            const el = document.getElementById('rounds-count');
+            let current = parseInt(el.innerText);
+            if (current + val >= 1) {
+                el.innerText = current + val;
+                rounds = current + val;
+            }
+        }
+
+        function getMembersFromInputs(teamNum) {
+            const inputs = document.querySelectorAll(`#list-team-${teamNum} .member-input-field`);
+            let members = [];
+            inputs.forEach(input => {
+                if(input.value.trim() !== "") {
+                    members.push(input.value.trim());
+                }
+            });
+            return members;
+        }
+
+        function startGame() {
+            team1.name = document.getElementById('team1-name').value || "الفريق الأول";
+            team2.name = document.getElementById('team2-name').value || "الفريق الثاني";
+
+            team1.members = getMembersFromInputs(1);
+            team2.members = getMembersFromInputs(2);
+            
+            if(team1.members.length === 0) team1.members = ["عضو 1"];
+            if(team2.members.length === 0) team2.members = ["عضو 1"];
+
+            document.getElementById('display-team1-name').innerText = team1.name;
+            document.getElementById('display-team2-name').innerText = team2.name;
+            document.getElementById('total-rounds').innerText = rounds;
+            
+            showPage('page-game');
+            setupRound();
+        }
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        function setupRound() {
+            document.getElementById('current-round').innerText = currentR;
+            resetTimer();
+            
+            const m1 = team1.members.length > 0 ? team1.members[Math.floor(Math.random() * team1.members.length)] : "...";
+            const m2 = team2.members.length > 0 ? team2.members[Math.floor(Math.random() * team2.members.length)] : "...";
+            
+            document.getElementById('member-team1').innerText = m1;
+            document.getElementById('member-team2').innerText = m2;
+            
+            newWord();
+        }
+
+        function newWord() {
+            const w = words[Math.floor(Math.random() * words.length)];
+            const wordEl = document.getElementById('word-text');
+            wordEl.innerText = w;
+            wordEl.classList.remove('visible');
+            wordEl.classList.add('blur');
+        }
+
+        function toggleWord() {
+            const wordEl = document.getElementById('word-text');
+            if(wordEl.classList.contains('blur')) {
+                wordEl.classList.remove('blur');
+            } else {
+                wordEl.classList.add('blur');
+            }
+        }
+
+        function skipWord() { newWord(); }
+
+        function nextRound() {
+            if(currentR < rounds) {
+                currentR++;
+                setupRound();
+            } else {
+                finishGame();
+            }
+        }
+
+        function updateScore(teamNum, val) {
+            if(teamNum === 1) {
+                team1.score += val;
+                if(team1.score < 0) team1.score = 0;
+                document.getElementById('score1').innerText = team1.score;
+            } else {
+                team2.score += val;
+                if(team2.score < 0) team2.score = 0;
+                document.getElementById('score2').innerText = team2.score;
+            }
+        }
+
+        function toggleTimer() {
+            if(isTimerRunning) {
+                clearInterval(timerInterval);
+                isTimerRunning = false;
+                document.getElementById('timer-text').innerText = "واصل";
+                document.getElementById('timer-text').style.backgroundColor = "white";
+                document.getElementById('timer-text').style.color = "var(--btn-orange)";
+            } else {
+                isTimerRunning = true;
+                document.getElementById('timer-text').innerText = "إيقاف";
+                // يمكن تغيير لون الزر عند التشغيل إذا رغبت
+                document.getElementById('timer-text').style.backgroundColor = "var(--red-delete)";
+                document.getElementById('timer-text').style.color = "white";
+                
+                if(timerTime <= 0) timerTime = 20;
+                
+                timerInterval = setInterval(() => {
+                    timerTime--;
+                    document.getElementById('timer-val').innerText = timerTime;
+                    if(timerTime <= 0) {
+                        clearInterval(timerInterval);
+                        isTimerRunning = false;
+                        document.getElementById('timer-text').innerText = "انتهى";
+                        document.getElementById('timer-text').style.backgroundColor = "white";
+                        document.getElementById('timer-text').style.color = "var(--btn-orange)";
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timerTime = 20;
+            document.getElementById('timer-val').innerText = 20;
+            document.getElementById('timer-text').innerText = "ابدا المؤقت";
+            document.getElementById('timer-text').style.backgroundColor = "var(--team-blue)";
+            document.getElementById('timer-text').style.color = "var(--inner-beige)";
+        }
+
+        function finishGame() {
+            showPage('page-result');
+            document.getElementById('res-team1').innerText = team1.name;
+            document.getElementById('res-team2').innerText = team2.name;
+            document.getElementById('res-score').innerText = `${team2.score} - ${team1.score}`;
+        }
+    </script>
+    <script src="auth.bundle.js"></script>
+</body>
+</html>

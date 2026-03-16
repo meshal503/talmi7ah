@@ -1,0 +1,13 @@
+{
+  "name": "talmi7ah",
+  "private": true,
+  "scripts": {
+    "build": "node build.js"
+  },
+  "dependencies": {
+    "@netlify/identity": "^0.4.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}
